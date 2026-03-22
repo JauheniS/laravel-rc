@@ -1,17 +1,15 @@
-#BUILD_PATH=/var/www/laravel-rc# Production Linux
-BUILD_PATH=/home/$(USER)/laravel-rc# Linux
-#BUILD_PATH=/Users/$(USER)/laravel-rc# Apple
+BUILD_PATH=$(CURDIR)
 
-#COMPOSE_FILE=docker-compose.yml# Production Linux
-COMPOSE_FILE=docker-compose-dev.yml# Linux
-#COMPOSE_FILE=docker-compose-dev-apple.yml# Apple
+IS_DEV := 0
 
-BUILD_VERSION = master
-
-# Определение операционной системы
 UNAME_S := $(shell uname -s)
 
-# TODO: make first-run prod
+ifeq ($(UNAME_S),Darwin)
+	COMPOSE_FILE := docker-compose-apple.yml
+else
+	COMPOSE_FILE := docker-compose.yml
+endif
+
 first-run:
 	if [ ! -f "$(BUILD_PATH)/app/.env" ]; then \
 		make copy-example-env; \
@@ -19,7 +17,7 @@ first-run:
 	if [ ! -f "$(BUILD_PATH)/app/.rr.yaml" ]; then \
 		make copy-rr-example; \
 	fi
-	make rebuild-nocache
+	make rebuild
 	make run
 	make build-app
 	make laravel-key-generate
@@ -54,12 +52,6 @@ build-app:
 
 build-app-prod:
 	docker exec laravel-rc bash -c "composer install --no-dev --optimize-autoloader"
-
-rr-supervisor-start:
-	docker exec laravel-rc bash -c "supervisorctl start rr-server:*"
-
-rr-supervisor-stop:
-	docker exec laravel-rc bash -c "supervisorctl stop rr-server:*"
 
 laravel-key-generate:
 	docker exec laravel-rc bash -c "php artisan key:generate"

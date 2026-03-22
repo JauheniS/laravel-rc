@@ -9,8 +9,8 @@ services:
       - "${RUNNER_EXT_RPC_PORT:-6001}:6001"
       - "${RUNNER_HEALTHCHECK_PORT:-2115}:2115"
     restart: always
-    command: sh -c "docker-php-entrypoint supervisord -c /etc/supervisor/supervisord.conf && tail -f /var/log/supervisor/supervisord.log"
-    platform: linux/amd64
+    command: sh -c "rr -c /app/.rr.yaml -w /app --dotenv /app/.env serve"
+    platform: linux/arm64
     tty: true
     stdin_open: true
     depends_on:
@@ -21,21 +21,18 @@ services:
     volumes:
       - ./app:/app
       - ./docker/supervisord:/etc/supervisor/conf.d
-    dns:
-      - ${DOCKER_DNS_1:-1.1.1.1}
-      - ${DOCKER_DNS_2:-8.8.8.8}
 
   pgsql-lrc:
     image: postgres:latest
     container_name: pgsql-lrc
-    platform: linux/amd64
+    platform: linux/arm64
     environment:
       POSTGRES_USER: ${DB_USERNAME:-cycle}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-f1llTh1s0ut}
       POSTGRES_DB: ${DB_DATABASE:-laravelrc}
       PGDATA: /var/lib/postgresql/data/pgdata
     ports:
-      - "5432:5432"
+      - "${PGSQL_EXT_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data/pgdata
     restart: unless-stopped
@@ -47,7 +44,7 @@ services:
   redis-lrc:
     image: redis:latest
     container_name: redis-lrc
-    platform: linux/amd64
+    platform: linux/arm64
     ports:
       - "${REDIS_DEFAULT_EXT_PORT:-6379}:6379"
     networks:
